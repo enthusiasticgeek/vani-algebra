@@ -70,7 +70,7 @@
 // Vec<f64> by value (not ref), consuming their argument -- this copies a
 // ref back into an owned Vec so the original stays usable after the call.
 // WCET = 20 + len(x) * ~10 cycles.
-#[bounded_stack(bytes = 112)]
+#[bounded_stack(bytes=144)]
 fn _copy_f64(x: ref Vec<f64>) -> Vec<f64> {
     let n: i64 = len(x) as i64;
     let out: Vec<f64> = vec();
@@ -89,7 +89,7 @@ fn _copy_f64(x: ref Vec<f64>) -> Vec<f64> {
 // constructing test polynomials with known roots.
 // WCET = 20 + len(roots) * (poly_mul's own O(n) cost, n growing each
 // iteration) -- O(n^2) overall in the number of roots.
-#[bounded_stack(bytes = 384)]
+#[bounded_stack(bytes=416)]
 fn algebra_poly_from_roots(roots: ref Vec<f64>) -> Vec<f64> {
     let n: i64 = len(roots) as i64;
     let out: Vec<f64> = vec(1.0);
@@ -107,7 +107,7 @@ fn algebra_poly_from_roots(roots: ref Vec<f64>) -> Vec<f64> {
 // Divide every coefficient by the leading one, so the polynomial becomes
 // monic (leading coefficient 1) -- companion matrices are only defined for
 // monic polynomials. WCET = 20 + len(coeffs) * ~10 cycles.
-#[bounded_stack(bytes = 120)]
+#[bounded_stack(bytes=152)]
 fn algebra_poly_normalize_monic(coeffs: ref Vec<f64>) -> Vec<f64> {
     let n: i64 = len(coeffs) as i64;
     let lead: f64 = coeffs[n - 1];
@@ -125,7 +125,7 @@ fn algebra_poly_normalize_monic(coeffs: ref Vec<f64>) -> Vec<f64> {
 // companion" form -- subdiagonal ones, last column holds the negated
 // (monic-normalized) coefficients. WCET = 20 + call
 // algebra_poly_normalize_monic + 2 * O(n) loops over the n x n matrix.
-#[bounded_stack(bytes = 272)]
+#[bounded_stack(bytes=304)]
 fn algebra_poly_companion(coeffs: ref Vec<f64>) -> Vec<f64> {
     let monic: Vec<f64> = algebra_poly_normalize_monic(coeffs);
     let n: i64 = (len(ref monic) as i64) - 1;
@@ -148,7 +148,7 @@ fn algebra_poly_companion(coeffs: ref Vec<f64>) -> Vec<f64> {
 // not matrix deflation -- see the file header for why mat_eig_deflate is
 // NOT used here. WCET = 20 + len(coeffs) * ~10 cycles (two passes, same
 // order).
-#[bounded_stack(bytes = 144)]
+#[bounded_stack(bytes=176)]
 fn algebra_poly_deflate(coeffs: ref Vec<f64>, r: f64) -> Vec<f64> {
     let n: i64 = len(coeffs) as i64;
     let deg: i64 = n - 1;
@@ -171,7 +171,7 @@ fn algebra_poly_deflate(coeffs: ref Vec<f64>, r: f64) -> Vec<f64> {
 // (vani-calculus's poly_eval / poly_deriv_coeffs), improving accuracy on
 // an estimate from e.g. the companion-matrix eigenvalue method.
 // WCET = 20 + iters * (2 * _copy_f64 + 2 * poly_eval, each O(len(coeffs))).
-#[bounded_stack(bytes = 344)]
+#[bounded_stack(bytes=376)]
 fn algebra_poly_refine_newton(coeffs: ref Vec<f64>, x0: f64, iters: i64) -> f64 {
     let x: f64 = x0;
     let i: i64 = 0;
@@ -199,7 +199,7 @@ fn algebra_poly_refine_newton(coeffs: ref Vec<f64>, x0: f64, iters: i64) -> f64 
 // cost in reality (the `while k < 3` branch always runs exactly 3 times),
 // but the checker's WCET pass can't prove that for a `while` loop (only
 // `for` loops with const bounds get that treatment) -- see file header.
-#[bounded_stack(bytes = 296)]
+#[bounded_stack(bytes=328)]
 fn algebra_cubic_roots_real(a: f64, b: f64, c: f64, d: f64) -> Vec<f64> {
     let p: f64 = (3.0 * a * c - b * b) / (3.0 * a * a);
     let q: f64 = (2.0 * b * b * b - 9.0 * a * b * c + 27.0 * a * a * d) / (27.0 * a * a * a);
@@ -252,7 +252,7 @@ fn algebra_cubic_roots_real(a: f64, b: f64, c: f64, d: f64) -> Vec<f64> {
 // algebra_poly_deflate (O(n)) -- O(n) deflation steps of O(n^2) work each,
 // so O(n^3) overall in the polynomial's degree, plus the fixed 500/20
 // iteration caps on the two inner iterative solvers.
-#[bounded_stack(bytes = 928)]
+#[bounded_stack(bytes=960)]
 fn algebra_poly_roots_real(coeffs: ref Vec<f64>) -> Vec<f64> {
     let deg: i64 = (len(coeffs) as i64) - 1;
     let out: Vec<f64> = vec();
@@ -322,7 +322,7 @@ fn algebra_poly_roots_real(coeffs: ref Vec<f64>) -> Vec<f64> {
 // ascending coefficient Vec and calls algebra_poly_roots_real. Not a
 // separate Ferrari's-method implementation -- see file header. WCET: 5
 // pushes + call algebra_poly_roots_real (see its own comment).
-#[bounded_stack(bytes = 1048)]
+#[bounded_stack(bytes=1080)]
 fn algebra_quartic_roots_real(a: f64, b: f64, c: f64, d: f64, e: f64) -> Vec<f64> {
     let coeffs: Vec<f64> = vec();
     push(mut ref coeffs, e);
@@ -341,7 +341,7 @@ fn algebra_quartic_roots_real(a: f64, b: f64, c: f64, d: f64, e: f64) -> Vec<f64
 // Jacobian (row-major). Stops early once ||F(x)||_2 < tol.
 // WCET = 20 + max_iter * (indirect calls to F/J + mat_solve's O(n^3)
 // Gaussian elimination) -- O(max_iter * n^3) overall.
-#[bounded_stack(bytes = 744)]
+#[bounded_stack(bytes=776)]
 fn algebra_newton_system(F: fn(ref Vec<f64>) -> Vec<f64>, J: fn(ref Vec<f64>) -> Vec<f64>, x0: ref Vec<f64>, n: i64, tol: f64, max_iter: i64) -> Vec<f64> {
     let x: Vec<f64> = _copy_f64(x0);
     let iter: i64 = 0;
@@ -380,7 +380,7 @@ fn algebra_newton_system(F: fn(ref Vec<f64>) -> Vec<f64>, J: fn(ref Vec<f64>) ->
 // WCET = 20 + max_iter * (F/J calls + mat_solve's O(n^3) + backtracking's
 // own O(max_ls_iter * n) F-evaluations) -- O(max_iter * (n^3 +
 // max_ls_iter * n)).
-#[bounded_stack(bytes = 906)]
+#[bounded_stack(bytes=938)]
 fn algebra_newton_system_damped(F: fn(ref Vec<f64>) -> Vec<f64>, J: fn(ref Vec<f64>) -> Vec<f64>, x0: ref Vec<f64>, n: i64, tol: f64, max_iter: i64, max_ls_iter: i64) -> Vec<f64> {
     let x: Vec<f64> = _copy_f64(x0);
     let iter: i64 = 0;
@@ -439,7 +439,7 @@ fn algebra_newton_system_damped(F: fn(ref Vec<f64>) -> Vec<f64>, J: fn(ref Vec<f
 // Jacobian loop that itself calls F n times, and mat_solve's O(n^3)) --
 // O(max_iter * n^3) overall, same order as algebra_newton_system but with
 // an extra O(n) factor of F-calls to build the Jacobian.
-#[bounded_stack(bytes = 824)]
+#[bounded_stack(bytes=856)]
 fn algebra_newton_system_fd(F: fn(ref Vec<f64>) -> Vec<f64>, x0: ref Vec<f64>, n: i64, h: f64, tol: f64, max_iter: i64) -> Vec<f64> {
     let x: Vec<f64> = _copy_f64(x0);
     let iter: i64 = 0;
